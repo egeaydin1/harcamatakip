@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - Harcama Takip{% endblock %}
+
+{% block content %}
+<div class="dashboard">
+    <h2>📊 {{ current_month }} Özeti</h2>
+
+    <div class="stats-grid">
+        <div class="stat-card">
+            <h3>Toplam Harcama</h3>
+            <p class="stat-value">{{ "%.2f"|format(total_spent) }} TL</p>
+        </div>
+        <div class="stat-card">
+            <h3>Toplam Bütçe</h3>
+            <p class="stat-value">{{ "%.2f"|format(total_budget) }} TL</p>
+        </div>
+        <div class="stat-card {% if total_budget - total_spent < 0 %}stat-warning{% endif %}">
+            <h3>Kalan</h3>
+            <p class="stat-value">{{ "%.2f"|format(total_budget - total_spent) }} TL</p>
+        </div>
+    </div>
+
+    <div class="chart-section">
+        <h3>Kategori Bazlı Harcamalar</h3>
+        <canvas id="categoryChart"></canvas>
+    </div>
+
+    <div class="category-list">
+        <h3>Kategori Detayları</h3>
+        <table>
+            <thead>
+                <tr>
+                    <th>Kategori</th>
+                    <th>Harcanan</th>
+                    <th>Bütçe</th>
+                    <th>Kalan</th>
+                    <th>Durum</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for stat in category_stats %}
+                <tr>
+                    <td><strong>{{ stat.name }}</strong></td>
+                    <td>{{ "%.2f"|format(stat.spent) }} TL</td>
+                    <td>{{ "%.2f"|format(stat.budget) }} TL</td>
+                    <td>{{ "%.2f"|format(stat.remaining) }} TL</td>
+                    <td>
+                        {% if stat.budget > 0 %}
+                            {% set percent = (stat.spent / stat.budget * 100) %}
+                            {% if percent < 70 %}
+                                <span class="badge badge-success">🟢 İyi</span>
+                            {% elif percent < 100 %}
+                                <span class="badge badge-warning">🟡 Dikkat</span>
+                            {% else %}
+                                <span class="badge badge-danger">🔴 Aşım</span>
+                            {% endif %}
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <div class="recent-expenses">
+        <h3>Son Harcamalar</h3>
+        <table>
+            <thead>
+                <tr>
+                    <th>Tarih</th>
+                    <th>Kategori</th>
+                    <th>Yer</th>
+                    <th>Tutar</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for expense in recent_expenses %}
+                <tr>
+                    <td>{{ expense.date.strftime('%d.%m.%Y') }}</td>
+                    <td><span class="badge">{{ expense.category.name }}</span></td>
+                    <td>{{ expense.location or '-' }}</td>
+                    <td><strong>{{ "%.2f"|format(expense.amount) }} TL</strong></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Grafik verisini çek
+fetch('/api/chart-data')
+    .then(response => response.json())
+    .then(data => {
+        const ctx = document.getElementById('categoryChart').getContext('2d');
+        new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: data.labels,
+                datasets: [{
+                    label: 'Harcanan',
+                    data: data.spent,
+                    backgroundColor: 'rgba(255, 99, 132, 0.5)',
+                    borderColor: 'rgba(255, 99, 132, 1)',
+                    borderWidth: 1
+                }, {
+                    label: 'Bütçe',
+                    data: data.budget,
+                    backgroundColor: 'rgba(54, 162, 235, 0.5)',
+                    borderColor: 'rgba(54, 162, 235, 1)',
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                responsive: true,
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            callback: function(value) {
+                                return value + ' TL';
+                            }
+                        }
+                    }
+                }
+            }
+        });
+    });
+</script>
+{% endblock %}

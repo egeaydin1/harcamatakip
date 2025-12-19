@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+
+{% block title %}Bütçe Yönetimi - Harcama Takip{% endblock %}
+
+{% block content %}
+<div class="budgets-page">
+    <h2>💼 Aylık Bütçe Yönetimi</h2>
+
+    <div class="budget-info">
+        <p>Ay: <strong>{{ current_month }}/{{ current_year }}</strong></p>
+    </div>
+
+    <div class="budget-list">
+        <table>
+            <thead>
+                <tr>
+                    <th>Kategori</th>
+                    <th>Mevcut Bütçe (TL)</th>
+                    <th>İşlemler</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in budget_list %}
+                <tr>
+                    <td><strong>{{ item.category.name }}</strong></td>
+                    <td>
+                        {% if item.budget %}
+                            {{ "%.2f"|format(item.budget.monthly_limit) }} TL
+                        {% else %}
+                            <em>Belirlenmemiş</em>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <button onclick="editBudget('{{ item.category.id }}', '{{ item.category.name }}', '{{ item.budget.monthly_limit if item.budget else 0 }}')" class="btn-small">✏️ Düzenle</button>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Modal -->
+<div id="budgetModal" class="modal" style="display:none;">
+    <div class="modal-content">
+        <h3>Bütçe Düzenle</h3>
+        <form method="post" action="{{ url_for('update_budget') }}">
+            <input type="hidden" name="category_id" id="edit_category_id">
+            <input type="hidden" name="month" value="{{ current_month }}">
+            <input type="hidden" name="year" value="{{ current_year }}">
+
+            <div class="form-group">
+                <label>Kategori:</label>
+                <p id="edit_category_name" style="font-weight:bold;"></p>
+            </div>
+
+            <div class="form-group">
+                <label for="monthly_limit">Aylık Limit (TL):</label>
+                <input type="number" name="monthly_limit" id="monthly_limit" step="0.01" required>
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary">💾 Kaydet</button>
+                <button type="button" onclick="closeModal()" class="btn btn-secondary">❌ İptal</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div id="modalOverlay" class="modal-overlay" style="display:none;" onclick="closeModal()"></div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function editBudget(categoryId, categoryName, currentLimit) {
+    document.getElementById('edit_category_id').value = categoryId;
+    document.getElementById('edit_category_name').textContent = categoryName;
+    document.getElementById('monthly_limit').value = currentLimit;
+    document.getElementById('budgetModal').style.display = 'block';
+    document.getElementById('modalOverlay').style.display = 'block';
+}
+
+function closeModal() {
+    document.getElementById('budgetModal').style.display = 'none';
+    document.getElementById('modalOverlay').style.display = 'none';
+}
+</script>
+{% endblock %}

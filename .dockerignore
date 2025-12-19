@@ -1,0 +1,45 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+*.egg-info/
+
+# Virtual Environment
+.venv
+venv/
+env/
+ENV/
+
+# Environment
+.env
+.env.local
+
+# Database (will be created in container)
+*.db
+*.sqlite
+*.sqlite3
+
+# Receipts (will be in volume)
+receipts/
+
+# Git
+.git/
+.gitignore
+
+# IDE
+.vscode/
+.idea/
+*.swp
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Docs
+README.md
+*.md
+
+# Data folder
+data/
